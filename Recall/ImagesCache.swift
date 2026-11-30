@@ -12,7 +12,7 @@ class ImagesCache {
     private let picturesCache: NSCache<NSString, UIImage> = {
         let cache = NSCache<NSString, UIImage>()
         cache.countLimit = 100
-        cache.totalCostLimit = 100 * 1024 * 1024 // примерно 100 МБ
+        cache.totalCostLimit = 100 * 1024 * 1024 * 10 // примерно 1000 МБ
         return cache
     }()
     
