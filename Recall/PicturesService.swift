@@ -9,7 +9,7 @@ import UIKit
 
 class PicturesService {
     typealias JobID = UUID
-    var picturesCache: [String: UIImage] = [:]
+    private var picturesCache: [String: UIImage] = [:]
     
     private let serverAPI = ServerAPI()
     private let serialQueue = DispatchQueue(label: "pictures.images.state")
@@ -25,7 +25,9 @@ class PicturesService {
         serialQueue.async { [weak self] in
             guard let self else { return }
             if let cachedImage = picturesCache[pictureDTO.id] {
-                completion(.success(cachedImage))
+                DispatchQueue.main.async {
+                    completion(.success(cachedImage))
+                }
                 return
             }
             let task = serverAPI.fetchImage(urlString: pictureDTO.download_url) { [weak self] result in
@@ -36,9 +38,13 @@ class PicturesService {
                     switch result {
                     case .success(let image):
                         picturesCache[pictureDTO.id] = image
-                        completion(.success(image))
+                        DispatchQueue.main.async {
+                            completion(.success(image))
+                        }
                     case .failure(let error):
-                        completion(.failure(error))
+                        DispatchQueue.main.async {
+                            completion(.failure(error))
+                        }
                     }
                     
                 }

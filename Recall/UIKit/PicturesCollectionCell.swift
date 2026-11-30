@@ -33,7 +33,7 @@ class PicturesCollectionCell: UICollectionViewCell {
             
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
-            
+
                 guard self.pictureDTO?.id == requestedPictureID else { return }
                 defer {
                     activityIndicator.stopAnimating()
@@ -59,6 +59,7 @@ class PicturesCollectionCell: UICollectionViewCell {
         picturesService = nil
         authorLabel.text = nil
         imageView.image = nil
-
+        activityIndicator.stopAnimating()
+        activityIndicator.isHidden = true
     }
 }

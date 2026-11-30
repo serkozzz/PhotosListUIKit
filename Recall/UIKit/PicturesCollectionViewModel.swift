@@ -24,10 +24,13 @@ class PicturesCollectionViewModel {
             guard let self else { return }
             switch result {
             case .success(let pictures):
-                for pic in pictures {
-                    picturesByID[pic.id] = pic
+                DispatchQueue.main.async { [weak self] in
+                    guard let self else { return }
+                    for pic in pictures {
+                        picturesByID[pic.id] = pic
+                    }
+                    pictureIDs = pictures.map(\.id)
                 }
-                pictureIDs = pictures.map(\.id)
             case .failure(let error):
                 print("failure: \(error)")
             }
