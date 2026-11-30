@@ -26,6 +26,8 @@ extension ServerAPIError {
              .cannotFindHost,
              .cannotConnectToHost:
             self = .noInternet
+        case .cancelled:
+            self = .cancellation
         case .timedOut:
             self = .timeout
         default:

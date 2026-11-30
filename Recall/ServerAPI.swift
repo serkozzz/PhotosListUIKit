@@ -11,11 +11,9 @@ import UIKit
 class ServerAPI {
     static let endpoint = "https://picsum.photos/v2/list"
     
-    func sendJSONRequest<T: Decodable> (urlString: String, completion: @escaping (Result<T, ServerAPIError>) -> Void) -> URLSessionTask {
+    func sendJSONRequest<T: Decodable> (urlString: String, completion: @escaping (Result<T, ServerAPIError>) -> Void) -> URLSessionTask? {
         
-        let url = URL(string: urlString)!
-        
-        return sendGET(url) { result in
+        return sendGET(urlString) { result in
             switch result {
             case .success(let data):
                 do {
@@ -32,10 +30,9 @@ class ServerAPI {
         }
     }
     
-    func fetchImage(urlString: String, completion: @escaping (Result<UIImage, ServerAPIError>) -> Void) -> URLSessionTask {
+    func fetchImage(urlString: String, completion: @escaping (Result<UIImage, ServerAPIError>) -> Void) -> URLSessionTask? {
         
-        let url = URL(string: urlString)!
-        return sendGET(url) { result in
+        return sendGET(urlString) { result in
             switch result
             {
             case .success(let data):
@@ -48,7 +45,13 @@ class ServerAPI {
         
     }
     
-    func sendGET(_ url: URL, completion: @escaping (Result<Data, ServerAPIError>) -> Void) -> URLSessionTask {
+    func sendGET(_ urlString: String, completion: @escaping (Result<Data, ServerAPIError>) -> Void) -> URLSessionTask? {
+       
+        guard let url = URL(string: urlString) else {
+            completion(.failure(.invalidURL))
+            return nil
+        }
+        
         let request = URLRequest(url: url)
         let task = URLSession.shared.dataTask(with: request) { data, response, error in
             if let error = error as? URLError {
