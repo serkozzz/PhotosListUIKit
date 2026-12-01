@@ -9,6 +9,7 @@ import Foundation
 
 
 struct PictureDTO: Codable, Identifiable {
+    
     var id: String
     var width: Int
     var height: Int

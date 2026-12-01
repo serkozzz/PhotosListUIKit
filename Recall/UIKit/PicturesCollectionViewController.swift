@@ -13,9 +13,11 @@ private let cellSide = CGFloat(300)
 private let cellSpacing = CGFloat(30)
 private let topPanelPadding = CGFloat(15)
 
-class PicturesCollectionViewController: UICollectionViewController {
+class PicturesCollectionViewController: UIViewController {
     
+    @IBOutlet weak var collectionView: UICollectionView!
     
+    @IBOutlet weak var loadingOverlay: UIView!
     private var viewModel = PicturesCollectionViewModel()
     private var cancellables = Set<AnyCancellable>()
     
@@ -48,6 +50,21 @@ class PicturesCollectionViewController: UICollectionViewController {
             applySnapshot()
         }.store(in: &cancellables)
         
+        viewModel.$state
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] state in
+                guard let self else { return }
+                switch state {
+                case .idle, .loading:
+                    loadingOverlay.isHidden = false
+                case .loaded:
+                    loadingOverlay.isHidden = true
+                case .error(let error):
+                    self.showError(error: error)
+                    loadingOverlay.isHidden = true
+                }
+            }.store(in: &cancellables)
+        
         viewModel.load()
     }
     
@@ -60,6 +77,10 @@ class PicturesCollectionViewController: UICollectionViewController {
             snapshot.appendItems(viewModel.pictureIDs)
             dataSource.apply(snapshot)
         }
+    }
+    
+    func showError(error: ServerAPIError) {
+        present(UIAlertController(title: "error", message: error.userMessage, preferredStyle: .alert), animated: true)
     }
 }
 
