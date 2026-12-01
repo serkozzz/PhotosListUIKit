@@ -9,6 +9,12 @@ import UIKit
 
 class PicturesCollectionCell: UICollectionViewCell {
     
+    private enum ImageState {
+        case loading
+        case loaded(UIImage)
+        case failed
+    }
+    
     @IBOutlet weak var authorLabel: UILabel!
     @IBOutlet weak var imageView: UIImageView!
     @IBOutlet weak var activityIndicator: UIActivityIndicatorView!
@@ -26,8 +32,7 @@ class PicturesCollectionCell: UICollectionViewCell {
     }
     
     private func loadImage(for pictureDTO: PictureDTO, using picturesService: PicturesService) {
-        activityIndicator.isHidden = false
-        activityIndicator.startAnimating()
+
         let requestedPictureID = pictureDTO.id
         imageLoadingJobID = picturesService.getImage(for: pictureDTO) {  [weak self] result in
             
@@ -35,17 +40,28 @@ class PicturesCollectionCell: UICollectionViewCell {
                 guard let self else { return }
 
                 guard self.pictureDTO?.id == requestedPictureID else { return }
-                defer {
-                    activityIndicator.stopAnimating()
-                    activityIndicator.isHidden = true
-                }
                 switch result {
                 case .success(let image):
                     self.imageView.image = image
+                    updateUI(for: .loaded(image))
                 case .failure(let error):
                     print(error)
+                    updateUI(for: .failed)
                 }
             }
+        }
+    }
+    
+    private func updateUI(for state: ImageState) {
+        switch state {
+        case .loading:
+            activityIndicator.isHidden = false
+        case .loaded(let image):
+            activityIndicator.isHidden = true
+            imageView.image = image
+        case .failed:
+            activityIndicator.isHidden = true
+            imageView.image = UIImage(systemName: "exclamationmark.triangle")
         }
     }
     
