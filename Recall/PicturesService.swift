@@ -34,7 +34,7 @@ class PicturesService {
         private var jobIDToImageRequest: [JobID: ImageRequest] = [:]
         
         
-        func add(pictureID: String, task: URLSessionTask, jobID: JobID, completion: @escaping Completion) {
+        func add(pictureID: String, task: URLSessionTask?, jobID: JobID, completion: @escaping Completion) {
             let requestToAdd = ImageRequest(pictureID: pictureID, task: task, completions: [jobID: completion])
             imageRequests.append(requestToAdd)
             pictureIDToImageRequests[pictureID] = requestToAdd
@@ -54,6 +54,17 @@ class PicturesService {
             pictureIDToImageRequests[pictureID] = nil
             for jobID in requestToRemove.completions.keys {
                 jobIDToImageRequest[jobID] = nil
+            }
+        }
+        
+        func removeCompletion(jobID: JobID) {
+            guard let imageRequest = requestBy(jobID: jobID) else { return }
+            imageRequest.completions.removeValue(forKey: jobID)
+            jobIDToImageRequest[jobID] = nil
+            
+            if imageRequest.completions.isEmpty {
+                imageRequest.task?.cancel()
+                remove(pictureID: imageRequest.pictureID)
             }
         }
         
@@ -98,7 +109,10 @@ class PicturesService {
                 return
             }
             
-            let task = serverAPI.fetchImage(urlString: pictureDTO.download_url) { [weak self] result in
+            imageRequestsPool.add(pictureID: pictureDTO.id, task: nil, jobID: jobID, completion: completion)
+
+        
+            let task = serverAPI.fetchImage(urlString: iconURL(for: pictureDTO)) { [weak self] result in
                 guard let self else { return }
                 
                 serialQueue.async { [weak self] in
@@ -126,22 +140,26 @@ class PicturesService {
                 }
             }
             if let task {
-                imageRequestsPool.add(pictureID: pictureDTO.id, task: task, jobID: jobID, completion: completion)
+                imageRequestsPool.requestBy(pictureID: pictureDTO.id)?.task = task
             }
         }
         return jobID
     }
     
+    func iconURL(for picture: PictureDTO) -> String! {
+        guard var url = URL(string: picture.download_url) else { return nil }
+        url.deleteLastPathComponent()
+        url.deleteLastPathComponent()
+        url.appendPathComponent("800")
+        url.appendPathComponent("600")
+        return url.absoluteString
+    }
+    
     func cancelImageLoading(for jobID: JobID) {
         serialQueue.async { [weak self] in
             guard let self else { return }
-            
-            guard let imgReq = imageRequestsPool.requestBy(jobID: jobID) else { return }
-            imgReq.completions.removeValue(forKey: jobID)
-            if imgReq.completions.isEmpty {
-                imgReq.task?.cancel()
-                imageRequestsPool.remove(pictureID: imgReq.pictureID)
-            }
+            imageRequestsPool.removeCompletion(jobID: jobID)
+
         }
     }
 }
