@@ -12,7 +12,7 @@ class PicturesCollectionCell: UICollectionViewCell {
     private enum ImageState {
         case loading
         case loaded(UIImage)
-        case failed
+        case failed(ServerAPIError)
     }
     
     @IBOutlet weak var authorLabel: UILabel!
@@ -46,7 +46,7 @@ class PicturesCollectionCell: UICollectionViewCell {
                     updateUI(for: .loaded(image))
                 case .failure(let error):
                     print(error)
-                    updateUI(for: .failed)
+                    updateUI(for: .failed(error))
                 }
             }
         }
@@ -59,7 +59,8 @@ class PicturesCollectionCell: UICollectionViewCell {
         case .loaded(let image):
             activityIndicator.isHidden = true
             imageView.image = image
-        case .failed:
+        case .failed(.cancellation):
+        case .failed(_):
             activityIndicator.isHidden = true
             imageView.image = UIImage(systemName: "exclamationmark.triangle")
         }
