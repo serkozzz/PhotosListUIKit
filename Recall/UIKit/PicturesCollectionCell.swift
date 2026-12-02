@@ -10,7 +10,8 @@ import UIKit
 class PicturesCollectionCell: UICollectionViewCell {
     
     private enum ImageState {
-        case loading
+        case idle
+        case loading(PicturesService.JobID)
         case loaded(UIImage)
         case failed(ServerAPIError)
     }
@@ -21,8 +22,13 @@ class PicturesCollectionCell: UICollectionViewCell {
     
     private var pictureDTO: PictureDTO?
     private var picturesService: PicturesService?
-    private var imageLoadingJobID: PicturesService.JobID?
+    private var imageState: ImageState = .idle
     
+    override func awakeFromNib() {
+        super.awakeFromNib()
+        let onTapGesture = UITapGestureRecognizer(target: self, action: #selector(didTapImage))
+        imageView.addGestureRecognizer(onTapGesture)
+    }
     
     func configure(_ pictureDTO: PictureDTO, picturesService: PicturesService) {
         self.pictureDTO = pictureDTO
@@ -34,7 +40,7 @@ class PicturesCollectionCell: UICollectionViewCell {
     private func loadImage(for pictureDTO: PictureDTO, using picturesService: PicturesService) {
 
         let requestedPictureID = pictureDTO.id
-        imageLoadingJobID = picturesService.getImage(for: pictureDTO) {  [weak self] result in
+        let imageLoadingJobID = picturesService.getImage(for: pictureDTO) {  [weak self] result in
             
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
@@ -42,7 +48,6 @@ class PicturesCollectionCell: UICollectionViewCell {
                 guard self.pictureDTO?.id == requestedPictureID else { return }
                 switch result {
                 case .success(let image):
-                    self.imageView.image = image
                     updateUI(for: .loaded(image))
                 case .failure(let error):
                     print(error)
@@ -50,33 +55,46 @@ class PicturesCollectionCell: UICollectionViewCell {
                 }
             }
         }
+        updateUI(for: .loading(imageLoadingJobID))
     }
     
     private func updateUI(for state: ImageState) {
+        
         switch state {
+        case .idle:
+            activityIndicator.isHidden = true
         case .loading:
             activityIndicator.isHidden = false
         case .loaded(let image):
             activityIndicator.isHidden = true
             imageView.image = image
         case .failed(.cancellation):
+            activityIndicator.isHidden = true
         case .failed(_):
             activityIndicator.isHidden = true
             imageView.image = UIImage(systemName: "exclamationmark.triangle")
+        }
+        self.imageState = state
+    }
+    
+    @objc func didTapImage() {
+        if case let .failed(serverAPIError) = imageState {
+            if serverAPIError != .cancellation {
+                loadImage(for: pictureDTO!, using: picturesService!)
+            }
         }
     }
     
     override func prepareForReuse() {
         super.prepareForReuse()
-        if let imageLoadingJobID {
-            picturesService?.cancelImageLoading(for: imageLoadingJobID)
+        if case let .loading(jobID) = imageState {
+            picturesService?.cancelImageLoading(for: jobID)
         }
-        imageLoadingJobID = nil
+        updateUI(for: .idle)
         pictureDTO = nil
         picturesService = nil
         authorLabel.text = nil
         imageView.image = nil
-        activityIndicator.stopAnimating()
         activityIndicator.isHidden = true
     }
 }
